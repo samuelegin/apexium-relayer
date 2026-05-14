@@ -1,0 +1,14 @@
+{
+  "name": "apexium-relayer",
+  "version": "1.0.0",
+  "description": "Apexium on-chain relayer — polls backend and calls release/refund on ApexEscrow",
+  "main": "index.js",
+  "scripts": {
+    "start": "node index.js",
+    "dev": "node --watch index.js"
+  },
+  "dependencies": {
+    "dotenv": "^16.4.5",
+    "ethers": "^6.11.1"
+  }
+}
