@@ -190,28 +190,34 @@ async function processRelease(job) {
       const recipients = members.map(m => m.wallet);
       const shares = members.map(m => Number(m.share));
       const missing = members.find(m => !m.wallet?.match(/^0x[a-fA-F0-9]{40}$/));
-      if (missing) throw new Error(`@${missing.username} missing wallet`);
+      if (missing) {
+        console.log(`  [${jobId.slice(0,8)}] release: waiting for pod member wallet for @${missing.username}`);
+        return;
+      }
       if (shares.reduce((a,b) => a+b, 0) !== 100) throw new Error('Pod shares must sum to 100');
       console.log(`  [${jobId.slice(0,8)}] releasePod() → ${members.length} members`);
       tx = await escrow.releasePod(jobIdBytes32, recipients, shares);
+      console.log(`  [${jobId.slice(0,8)}] release() → ${job.jobber_wallet}`);
+      tx = await escrow.release(jobIdBytes32);
     } else {
       job.jobber_wallet = await resolveJobberWallet(job);
-      if (!job.jobber_wallet) throw new Error('jobber_wallet not set — jobber must connect wallet');
+      if (!job.jobber_wallet) {
+        console.log(`  [${jobId.slice(0,8)}] release: waiting for jobber_wallet`);
+        return;
+      }
       console.log(`  [${jobId.slice(0,8)}] release() → ${job.jobber_wallet}`);
       tx = await escrow.release(jobIdBytes32);
     }
 
     const receipt = await tx.wait();
     console.log(`  [${jobId.slice(0,8)}] released: ${receipt.hash}`);
-    await apiPatch(`/jobs/${jobId}`, { escrow_release_pending: false, escrow_released: true, escrow_error: null });
+    await apiPatch(`/jobs/${jobId}`, { escrow_release_pending: false, escrow_released: true });
     clearRetry(jobId);
-
   } catch (err) {
     const retry = markRetry(jobId, err.message);
-    console.error(`  [${jobId.slice(0,8)}] attempt ${retry.attempts}/${MAX_ATTEMPTS} failed: ${err.message}`);
-    if (retry.nextRetryAt === Infinity) {
-      await apiPatch(`/jobs/${jobId}`, { escrow_error: `Max retries reached: ${err.message}` }).catch(() => {});
-    }
+    console.error(`  [${jobId.slice(0,8)}] release failed: ${err.message}`);
+    if (retry.nextRetryAt === Infinity)
+      await apiPatch(`/jobs/${jobId}`, { escrow_error: `release max retries: ${err.message}` }).catch(() => {});
   }
 }
 
