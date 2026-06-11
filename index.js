@@ -197,8 +197,6 @@ async function processRelease(job) {
       if (shares.reduce((a,b) => a+b, 0) !== 100) throw new Error('Pod shares must sum to 100');
       console.log(`  [${jobId.slice(0,8)}] releasePod() → ${members.length} members`);
       tx = await escrow.releasePod(jobIdBytes32, recipients, shares);
-      console.log(`  [${jobId.slice(0,8)}] release() → ${job.jobber_wallet}`);
-      tx = await escrow.release(jobIdBytes32);
     } else {
       job.jobber_wallet = await resolveJobberWallet(job);
       if (!job.jobber_wallet) {
